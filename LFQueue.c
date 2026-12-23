@@ -362,7 +362,7 @@ void Scan(hp_record_t *myhprec)
     {
         for (unsigned i = 0; i < K; i++)
         {
-            node_t *hptr = atomic_load_explicit(&hprec->HP[i], memory_order_acquire);
+            node_t *hptr = atomic_load_explicit(&hprec->HP[i], memory_order_seq_cst);
             if (hptr != NULL)
             {
                 plist_insert(plist, hptr);
@@ -535,8 +535,8 @@ lfq_err_t enqueueLF(struct LFQueue *me, int data)
     while (1)
     {
         t = atomic_load_explicit(&me->tail, memory_order_acquire);
-        atomic_store_explicit(&myhprec->HP[0], t, memory_order_release);
-        if (atomic_load_explicit(&me->tail, memory_order_acquire) != t)
+        atomic_store_explicit(&myhprec->HP[0], t, memory_order_seq_cst);
+        if (atomic_load_explicit(&me->tail, memory_order_seq_cst) != t)
         {
             continue;
         }
@@ -544,7 +544,7 @@ lfq_err_t enqueueLF(struct LFQueue *me, int data)
         next = atomic_load_explicit(&t->next, memory_order_acquire);
         if (next != NULL)
         {
-            atomic_compare_exchange_strong_explicit(&me->tail, &t, next, memory_order_acq_rel, memory_order_relaxed);
+            atomic_compare_exchange_strong_explicit(&me->tail, &t, next, memory_order_seq_cst, memory_order_relaxed);
             continue;
         }
 
@@ -555,7 +555,7 @@ lfq_err_t enqueueLF(struct LFQueue *me, int data)
         }
     }
 
-    atomic_compare_exchange_strong_explicit(&me->tail, &t, newNode, memory_order_acq_rel, memory_order_relaxed);
+    atomic_compare_exchange_strong_explicit(&me->tail, &t, newNode, memory_order_seq_cst, memory_order_relaxed);
 
     return LFQ_OK;
 }
@@ -581,16 +581,16 @@ lfq_err_t dequeueLF(struct LFQueue *me, int *output)
     while (1)
     {
         h = atomic_load_explicit(&me->head, memory_order_acquire);
-        atomic_store_explicit(&myhprec->HP[0], h, memory_order_release);
-        if (atomic_load_explicit(&me->head, memory_order_acquire) != h)
+        atomic_store_explicit(&myhprec->HP[0], h, memory_order_seq_cst);
+        if (atomic_load_explicit(&me->head, memory_order_seq_cst) != h)
         {
             continue;
         }
 
         t = atomic_load_explicit(&me->tail, memory_order_acquire);
         next = atomic_load_explicit(&h->next, memory_order_acquire);
-        atomic_store_explicit(&myhprec->HP[1], next, memory_order_release);
-        if (atomic_load_explicit(&me->head, memory_order_acquire) != h)
+        atomic_store_explicit(&myhprec->HP[1], next, memory_order_seq_cst);
+        if (atomic_load_explicit(&me->head, memory_order_seq_cst) != h)
         {
             continue;
         }
@@ -605,11 +605,11 @@ lfq_err_t dequeueLF(struct LFQueue *me, int *output)
 
         if (h == t)
         {
-            atomic_compare_exchange_strong_explicit(&me->tail, &t, next, memory_order_acq_rel, memory_order_relaxed);
+            atomic_compare_exchange_strong_explicit(&me->tail, &t, next, memory_order_seq_cst, memory_order_relaxed);
             continue;
         }
 
-        if (atomic_compare_exchange_strong_explicit(&me->head, &h, next, memory_order_acq_rel, memory_order_relaxed))
+        if (atomic_compare_exchange_strong_explicit(&me->head, &h, next, memory_order_seq_cst, memory_order_relaxed))
         {
             break;
         }
